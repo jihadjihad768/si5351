@@ -1,0 +1,44 @@
+#include <Wire.h>
+#include <Adafruit_SI5351.h>
+
+Adafruit_SI5351 clockgen = Adafruit_SI5351();
+
+void setup() {
+  // I2C শুরু করা
+  Wire.begin();
+
+  // Si5351 শুরু করা
+  if (clockgen.begin() != ERROR_NONE) {
+    while (1); // ত্রুটি হলে লুপে আটকে যাওয়া
+  }
+
+  // PLLA কে 700 MHz এ সেট করা (25 MHz * 28)
+  clockgen.setupPLL(SI5351_PLL_A, 28, 0, 1);
+
+  // CLK0 এ 100 MHz সেট করা (700 MHz / 7)
+  clockgen.setupMultisynth(0, SI5351_PLL_A, 7, 0, 1);
+
+  // CLK0 ড্রাইভ স্ট্রেংথ 2mA এ সেট করা
+  uint8_t reg;
+  Wire.beginTransmission(0x60); // Si5351 এর I2C অ্যাড্রেস
+  Wire.write(16); // CLK0 কন্ট্রোল রেজিস্টার
+  Wire.endTransmission();
+  Wire.requestFrom(0x60, 1);
+  reg = Wire.read();
+
+  // শুধুমাত্র ড্রাইভ স্ট্রেংথ (Bit 1:0) পরিবর্তন
+  reg &= ~0x03; // Bit 1:0 ক্লিয়ার করা
+  reg |= 0x00; // 2mA সেট করা (00)
+
+  Wire.beginTransmission(0x60);
+  Wire.write(16);
+  Wire.write(reg);
+  Wire.endTransmission();
+
+  // আউটপুট চালু করা
+  clockgen.enableOutputs(true);
+}
+
+void loop() {
+  // লুপে কিছু করার নেই, Si5351 স্বাধীনভাবে 100 MHz জেনারেট করবে
+}
